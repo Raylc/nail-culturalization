@@ -74,7 +74,7 @@ ggplot() +
   # Smart non-overlapping labels
   geom_text_repel(
     data = nail_geo,
-    aes(label = Society,
+    aes(label = Society.y,
         geometry = geometry),   # ← important when using sf objects
     stat = "sf_coordinates",    # tells repel to use point coordinates
     size = 3,
@@ -117,7 +117,7 @@ ggplot() +
     axis.ticks = element_blank(),
   )
 
-ggsave("figure/Fig.1.png", width = 14, height = 9, dpi = 300)
+ggsave("figure/map.png", width = 14, height = 9, dpi = 600)
 
 
 
