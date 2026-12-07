@@ -32,7 +32,7 @@ nail_all <-  nail_all %>% filter(Society.y != "Bedouin")
 nail_geo <- nail_all %>% distinct(Society.y, .keep_all = TRUE)
 # nail_geo <- nail_geo %>%
 #   mutate(Society = if_else(str_detect(Society, "Abip"), "Abipón", Society))
-write.csv(nail_geo,"data/nail_geo.csv", row.names = FALSE)
+# write.csv(nail_geo,"data/nail_geo.csv", row.names = FALSE)
 
 
 ## counting subsistence type for mapping
@@ -184,14 +184,20 @@ df <- df %>%
     TRUE ~ "Temperate"
   ))
 nail_data <- df
-write.csv(nail_data,"data/nail_geo_env_levels.csv", row.names = FALSE)
+# write.csv(nail_data,"data/nail_geo_env_levels.csv", row.names = FALSE)
 
+
+
+
+
+#####figure####
 # ─────────────────────────────────────────────
-# COLOR-BLIND FRIENDLY PALETTE (Okabe-Ito)
+# COLOR-BLIND FRIENDLY PALETTE (Okabe-Ito, 7 colors for 7 categories)
 # ─────────────────────────────────────────────
-okabe_ito <- c(
+okabe_ito_7 <- c(
   "#E69F00", "#56B4E9", "#009E73",
-  "#F0E442", "#0072B2", "#D55E00", "#CC79A7"
+  "#F0E442", "#0072B2", "#D55E00",
+  "#CC79A7"
 )
 
 # ─────────────────────────────────────────────
@@ -212,17 +218,19 @@ shared_theme <- theme_minimal(base_size = 28) +
 # CONTEXT COLUMNS  (punishment removed)
 # ─────────────────────────────────────────────
 context_columns <- c("general", "status.signaling", "ritual",
-                     "ornamentation", "magic", "tooling")
+                     "ornamentation", "magic", "tooling", "punishment")
 
 finger_columns <- c("trimming", "long.nail", "surface.scraping",
                     "painting", "extraction", "accessories")
 
+
+
 # ══════════════════════════════════════════════
-# ROW 1 — SUBSISTENCE
+# ROW 1 — SUBSISTENCE (x = Subsistence, fill = Context / Modification)
 # ══════════════════════════════════════════════
 
-# Plot a – subsistence by context (%)
 df_sub_ctx <- nail_data %>%
+  filter(!is.na(Subsistence)) %>%
   select(Subsistence, all_of(context_columns)) %>%
   pivot_longer(cols = all_of(context_columns),
                names_to  = "Context_Type",
@@ -230,17 +238,17 @@ df_sub_ctx <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Context_Type = str_to_title(gsub("\\.", " ", Context_Type)))
 
-p1 <- ggplot(df_sub_ctx, aes(x = Context_Type, fill = Subsistence)) +
+p1 <- ggplot(df_sub_ctx, aes(x = Subsistence, fill = Context_Type)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito) +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  theme(legend.position = "none") + 
-  labs(title = "Subsistence by Context",
-       x = "Cultural Context", y = "Percentage", fill = "Subsistence")
+  theme(legend.position = "none") +
+  labs(title = "Cultural Context by Subsistence",
+       x = "Subsistence Strategy", y = "Percentage", fill = "Cultural Context")
 
-# Plot b – subsistence by finger modification (%)
 df_sub_finger <- nail_data %>%
+  filter(!is.na(Subsistence)) %>%
   select(Subsistence, all_of(finger_columns)) %>%
   pivot_longer(cols = all_of(finger_columns),
                names_to  = "Finger_Modification",
@@ -248,19 +256,19 @@ df_sub_finger <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Finger_Modification = str_to_title(gsub("\\.", " ", Finger_Modification)))
 
-p2 <- ggplot(df_sub_finger, aes(x = Finger_Modification, fill = Subsistence)) +
+p2 <- ggplot(df_sub_finger, aes(x = Subsistence, fill = Finger_Modification)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito) +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  labs(title = "Subsistence by Modification",
-       x = "Finger Modification Type", y = "Percentage", fill = "Subsistence")
+  theme(legend.position = "none") +
+  labs(title = "Modification Type by Subsistence",
+       x = "Subsistence Strategy", y = "Percentage", fill = "Modification Type")
 
 # ══════════════════════════════════════════════
-# ROW 2 — ECOLOGICAL ZONE
+# ROW 2 — ECOLOGICAL ZONE (x = Ecological Zone, fill = Context / Modification)
 # ══════════════════════════════════════════════
 
-# Plot c – ecological zone by context (%)
 df_eco_ctx <- nail_data %>%
   filter(!is.na(ecological_zones)) %>%
   select(ecological_zones, all_of(context_columns)) %>%
@@ -270,16 +278,15 @@ df_eco_ctx <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Context_Type = str_to_title(gsub("\\.", " ", Context_Type)))
 
-p3 <- ggplot(df_eco_ctx, aes(x = Context_Type, fill = ecological_zones)) +
+p3 <- ggplot(df_eco_ctx, aes(x = ecological_zones, fill = Context_Type)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito, name = "Ecological Zone") +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  theme(legend.position = "none") + 
-  labs(title = "Ecological Zone by Context",
-       x = "Cultural Context", y = "Percentage", fill = "Ecological Zone")
+  theme(legend.position = "none") +
+  labs(title = "Cultural Context by Ecological Zone",
+       x = "Ecological Zone", y = "Percentage", fill = "Cultural Context")
 
-# Plot d – ecological zone by finger modification (%)
 df_eco_finger <- nail_data %>%
   filter(!is.na(ecological_zones)) %>%
   select(ecological_zones, all_of(finger_columns)) %>%
@@ -289,19 +296,19 @@ df_eco_finger <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Finger_Modification = str_to_title(gsub("\\.", " ", Finger_Modification)))
 
-p4 <- ggplot(df_eco_finger, aes(x = Finger_Modification, fill = ecological_zones)) +
+p4 <- ggplot(df_eco_finger, aes(x = ecological_zones, fill = Finger_Modification)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito, name = "Ecological Zone") +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  labs(title = "Ecological Zone by Modification",
-       x = "Finger Modification Type", y = "Percentage", fill = "Ecological Zone")
+  theme(legend.position = "none") +
+  labs(title = "Modification Type by Ecological Zone",
+       x = "Ecological Zone", y = "Percentage", fill = "Modification Type")
 
 # ══════════════════════════════════════════════
-# ROW 3 — ECOLOGICAL RISK LEVEL
+# ROW 3 — ECOLOGICAL RISK LEVEL (x = Risk Level, fill = Context / Modification)
 # ══════════════════════════════════════════════
 
-# Plot e – risk level by context (%)
 df_risk_ctx <- nail_data %>%
   filter(!is.na(risk_level)) %>%
   select(risk_level, all_of(context_columns)) %>%
@@ -313,16 +320,16 @@ df_risk_ctx <- nail_data %>%
          risk_level = factor(risk_level,
                              levels = c("Low Risk", "Moderate Risk", "High Risk")))
 
-p5 <- ggplot(df_risk_ctx, aes(x = Context_Type, fill = risk_level)) +
+p5 <- ggplot(df_risk_ctx, aes(x = risk_level, fill = Context_Type)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito, name = "Risk Level") +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  theme(legend.position = "none") + 
-  labs(title = "Ecological Risk by Context",
-       x = "Cultural Context", y = "Percentage", fill = "Risk Level")
+  theme(legend.position = "bottom") +
+  guides(fill = guide_legend(ncol = 2)) +
+  labs(title = "Cultural Context by Ecological Risk",
+       x = "Ecological Risk Level", y = "Percentage", fill = "Cultural Context")
 
-# Plot f – risk level by finger modification (%)
 df_risk_finger <- nail_data %>%
   filter(!is.na(risk_level)) %>%
   select(risk_level, all_of(finger_columns)) %>%
@@ -334,13 +341,15 @@ df_risk_finger <- nail_data %>%
          risk_level = factor(risk_level,
                              levels = c("Low Risk", "Moderate Risk", "High Risk")))
 
-p6 <- ggplot(df_risk_finger, aes(x = Finger_Modification, fill = risk_level)) +
+p6 <- ggplot(df_risk_finger, aes(x = risk_level, fill = Finger_Modification)) +
   geom_bar(position = "fill") +
   scale_y_continuous(labels = percent) +
-  scale_fill_manual(values = okabe_ito, name = "Risk Level") +
+  scale_fill_manual(values = okabe_ito_7) +
   shared_theme +
-  labs(title = "Ecological Risk by Modification",
-       x = "Finger Modification Type", y = "Percentage", fill = "Risk Level")
+  theme(legend.position = "bottom") +
+  guides(fill = guide_legend(ncol = 2)) +
+  labs(title = "Modification Type by Ecological Risk",
+       x = "Ecological Risk Level", y = "Percentage", fill = "Modification Type")
 
 # ══════════════════════════════════════════════
 # PATCHWORK  –  2 columns × 3 rows
@@ -350,276 +359,21 @@ combined_figure <- (p1 | p2) /
   (p3 | p4) /
   (p5 | p6) +
   plot_annotation(
-    tag_levels = 'A',
+    tag_levels = "A",
     theme      = theme(
       plot.title = element_text(size = 30, face = "bold", hjust = 0.5),
       plot.tag   = element_text(size = 30, face = "bold")
     )
   )
 
-# Expanded dimensions to prevent overlapping with large text
-ggsave("figure/combined_nail_figure.png",
+ggsave("figure/combined_nail_figure_revised.png",
        plot    = combined_figure,
        width   = 24,
-       height  = 30,
+       height  = 34,
        dpi     = 600)
+################
 ##################################stats test###########
 
-# ══════════════════════════════════════════════
-# HELPER FUNCTION
-# Runs chi-square; falls back to Fisher if any
-# expected cell count is below 5
-# ══════════════════════════════════════════════
-
-run_test <- function(data, group_var, label) {
-  tbl <- table(data[[group_var]], data[["fill_var"]])
-  expected <- chisq.test(tbl)$expected
-  cat("\n─────────────────────────────────────\n")
-  cat(label, "\n")
-  cat("─────────────────────────────────────\n")
-  if (any(expected < 5)) {
-    cat("Note: expected counts < 5 detected — using Fisher's exact test\n")
-    print(fisher.test(tbl, simulate.p.value = TRUE, B = 10000))
-  } else {
-    print(chisq.test(tbl))
-  }
-}
-
-# ══════════════════════════════════════════════
-# ROW 1 — SUBSISTENCE
-# ══════════════════════════════════════════════
-# a: subsistence by context
-df_sub_ctx_long <- nail_data %>%
-  select(Subsistence, all_of(context_columns)) %>%
-  pivot_longer(cols = all_of(context_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var)))
-
-run_test(df_sub_ctx_long, group_var = "Subsistence",
-         label = "a: Subsistence by Context")
-
-# b: subsistence by finger modification
-df_sub_finger_long <- nail_data %>%
-  select(Subsistence, all_of(finger_columns)) %>%
-  pivot_longer(cols = all_of(finger_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var)))
-
-run_test(df_sub_finger_long, group_var = "Subsistence",
-         label = "b: Subsistence by Finger Modification")
-
-# ══════════════════════════════════════════════
-# ROW 2 — ECOLOGICAL ZONE
-# ══════════════════════════════════════════════
-
-# c: ecological zone by context
-df_eco_ctx_long <- nail_data %>%
-  filter(!is.na(ecological_zones)) %>%
-  select(ecological_zones, all_of(context_columns)) %>%
-  pivot_longer(cols = all_of(context_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var))) %>%
-  rename(Subsistence = ecological_zones)
-
-run_test(df_eco_ctx_long, group_var = "Subsistence",
-         label = "c: Ecological Zone by Context")
-
-# d: ecological zone by finger modification
-df_eco_finger_long <- nail_data %>%
-  filter(!is.na(ecological_zones)) %>%
-  select(ecological_zones, all_of(finger_columns)) %>%
-  pivot_longer(cols = all_of(finger_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var))) %>%
-  rename(Subsistence = ecological_zones)
-
-run_test(df_eco_finger_long, group_var = "Subsistence",
-         label = "d: Ecological Zone by Finger Modification")
-
-# ══════════════════════════════════════════════
-# ROW 3 — ECOLOGICAL RISK LEVEL
-# ══════════════════════════════════════════════
-
-# e: risk level by context
-df_risk_ctx_long <- nail_data %>%
-  filter(!is.na(risk_level)) %>%
-  select(risk_level, all_of(context_columns)) %>%
-  pivot_longer(cols = all_of(context_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var)),
-         risk_level = factor(risk_level,
-                             levels = c("Low Risk", "Moderate Risk", "High Risk"))) %>%
-  rename(Subsistence = risk_level)
-
-run_test(df_risk_ctx_long, group_var = "Subsistence",
-         label = "e: Ecological Risk by Context")
-
-# f: risk level by finger modification
-df_risk_finger_long <- nail_data %>%
-  filter(!is.na(risk_level)) %>%
-  select(risk_level, all_of(finger_columns)) %>%
-  pivot_longer(cols = all_of(finger_columns),
-               names_to  = "fill_var",
-               values_to = "Presence") %>%
-  filter(Presence == 1) %>%
-  mutate(fill_var = str_to_title(gsub("\\.", " ", fill_var)),
-         risk_level = factor(risk_level,
-                             levels = c("Low Risk", "Moderate Risk", "High Risk"))) %>%
-  rename(Subsistence = risk_level)
-
-run_test(df_risk_finger_long, group_var = "Subsistence",
-         label = "f: Ecological Risk by Finger Modification")
-
-
-###########################
-
-# ══════════════════════════════════════════════
-# HELPER FUNCTION
-# For one group level, counts how often each
-# context/modification is present, then tests
-# whether frequencies differ from equal distribution
-# ══════════════════════════════════════════════
-
-within_group_test <- function(data, group_var, type_columns, label) {
-  
-  cat("\n═══════════════════════════════════════════\n")
-  cat(label, "\n")
-  cat("═══════════════════════════════════════════\n")
-  
-  groups <- unique(data[[group_var]])
-  groups <- groups[!is.na(groups)]
-  
-  results <- map_dfr(groups, function(g) {
-    
-    subset_data <- data %>% filter(.data[[group_var]] == g)
-    n_cases     <- nrow(subset_data)
-    
-    # Count presence of each type
-    counts <- subset_data %>%
-      select(all_of(type_columns)) %>%
-      summarise(across(everything(), sum, na.rm = TRUE)) %>%
-      pivot_longer(everything(),
-                   names_to  = "Type",
-                   values_to = "Count") %>%
-      mutate(
-        Type       = str_to_title(gsub("\\.", " ", Type)),
-        Group      = g,
-        N_cases    = n_cases,
-        Proportion = Count / n_cases
-      )
-    
-    # Goodness-of-fit chi-square across all types within this group
-    # Null: all types equally likely
-    chi_result  <- chisq.test(counts$Count)
-    
-    # Binomial test per type: is this type's frequency
-    # different from the mean frequency across all types?
-    expected_p  <- mean(counts$Proportion)
-    
-    counts <- counts %>%
-      mutate(
-        Binomial_p = map_dbl(Count, ~ binom.test(.x, n_cases,
-                                                 p = expected_p,
-                                                 alternative = "two.sided")$p.value),
-        Binomial_p_adj = p.adjust(Binomial_p, method = "bonferroni"),
-        Significant    = ifelse(Binomial_p_adj < 0.05, "*", ""),
-        Chi_sq_overall = round(chi_result$statistic, 3),
-        Chi_sq_p       = round(chi_result$p.value, 4)
-      )
-    
-    counts
-  })
-  
-  # Print a clean summary table
-  results %>%
-    select(Group, Type, N_cases, Count, Proportion,
-           Binomial_p_adj, Significant,
-           Chi_sq_overall, Chi_sq_p) %>%
-    mutate(Proportion = round(Proportion, 3),
-           Binomial_p_adj = round(Binomial_p_adj, 4)) %>%
-    print(n = Inf)
-  
-  invisible(results)
-}
-
-# ══════════════════════════════════════════════
-# ROW 1 — SUBSISTENCE
-# ══════════════════════════════════════════════
-
-within_group_test(nail_data,
-                  group_var    = "Subsistence",
-                  type_columns = context_columns,
-                  label        = "a: Within each Subsistence group — Context frequency")
-
-within_group_test(nail_data,
-                  group_var    = "Subsistence",
-                  type_columns = finger_columns,
-                  label        = "b: Within each Subsistence group — Modification frequency")
-
-# ══════════════════════════════════════════════
-# ROW 2 — ECOLOGICAL ZONE
-# ══════════════════════════════════════════════
-
-within_group_test(nail_data %>% filter(!is.na(ecological_zones)),
-                  group_var    = "ecological_zones",
-                  type_columns = context_columns,
-                  label        = "c: Within each Ecological Zone — Context frequency")
-
-within_group_test(nail_data %>% filter(!is.na(ecological_zones)),
-                  group_var    = "ecological_zones",
-                  type_columns = finger_columns,
-                  label        = "d: Within each Ecological Zone — Modification frequency")
-
-# ══════════════════════════════════════════════
-# ROW 3 — RISK LEVEL
-# ══════════════════════════════════════════════
-
-nail_data <- nail_data %>%
-  mutate(risk_level = factor(risk_level,
-                             levels = c("Low Risk", "Moderate Risk", "High Risk")))
-
-within_group_test(nail_data %>% filter(!is.na(risk_level)),
-                  group_var    = "risk_level",
-                  type_columns = context_columns,
-                  label        = "e: Within each Risk Level — Context frequency")
-
-within_group_test(nail_data %>% filter(!is.na(risk_level)),
-                  group_var    = "risk_level",
-                  type_columns = finger_columns,
-                  label        = "f: Within each Risk Level — Modification frequency")
-
-
-
-export_analysis_results <- function(data, file_name = "Analysis_Results.xlsx") {
-  
-  # 1. Run the analysis and store each result in a named list
-  # The names given here will become the tab names in Excel
-  results_list <- list(
-    "Subsistence_Context"  = within_group_test(data, "Subsistence", context_columns, "A"),
-    "Subsistence_Mod"      = within_group_test(data, "Subsistence", finger_columns, "B"),
-    "Ecological_Context"   = within_group_test(data, "ecological_zones", context_columns, "C"),
-    "Ecological_Mod"       = within_group_test(data, "ecological_zones", finger_columns, "D"),
-    "Risk_Context"         = within_group_test(data, "risk_level", context_columns, "E"),
-    "Risk_Mod"             = within_group_test(data, "risk_level", finger_columns, "F")
-  )
-  
-  # 2. Export the list to a single Excel file
-  write.xlsx(results_list, file = file_name)
-  
-  message("Success: Results exported to ", file_name)
-}
-
-export_analysis_results(nail_data, "Archaeological_Stats_Results.xlsx")
 
 
 
