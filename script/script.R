@@ -173,18 +173,25 @@ df$ecological_risk <- terra::extract(risk_layer, points)[, 2]
 df$annual_temp <- terra::extract(temp_layer, points)[, 2]
 df$annual_precip <- terra::extract(precip_layer, points)[, 2]
 
-# 6. Create Ecological Zones based on Whitley & Clark (1985) or similar 
-# archaeological environmental standards
+# 6. Create Ecological Zones
+# df <- df %>%
+#   mutate(ecological_zones = case_when(
+#     annual_precip < 250 ~ "Arid",
+#     annual_precip >= 250 & annual_precip < 500 ~ "Semi-Arid",
+#     annual_temp > 20 & annual_precip >= 1500 ~ "Tropical",
+#     annual_temp < 0 ~ "Arctic/Alpine",
+#     TRUE ~ "Temperate"
+#   ))
 df <- df %>%
   mutate(ecological_zones = case_when(
+    annual_temp < 0 ~ "Arctic/Alpine",
     annual_precip < 250 ~ "Arid",
     annual_precip >= 250 & annual_precip < 500 ~ "Semi-Arid",
     annual_temp > 20 & annual_precip >= 1500 ~ "Tropical",
-    annual_temp < 0 ~ "Arctic/Alpine",
     TRUE ~ "Temperate"
   ))
 nail_data <- df
-# write.csv(nail_data,"data/nail_geo_env_levels.csv", row.names = FALSE)
+write.csv(nail_data,"data/nail_geo_env_levels.csv", row.names = FALSE)
 
 
 
