@@ -130,33 +130,29 @@ df <- read.csv("./data/nail_geo.csv", fileEncoding="latin1")
 eco_data <- worldclim_global(var = "bio", res = 10, path = tempdir())
 
 # 3. Define Ecological Risk (Bio15 = Precipitation Seasonality)
-# This is a standard proxy for ecological risk in hunter-gatherer studies
 risk_raster <- eco_data[["wc2.1_10m_bio_15"]]
 
 # 4. Get Ecological Zones from the 'dismo' or 'envirem' packages 
-# if 'geodata' is restrictive. 
-# However, a robust way within 'geodata' is to use 'travel' or 'pop' 
-# for human-centric risk, or stick to Bioclimatic variables.
 
 # Create spatial points from your Lat/Long
-# Ensure your dataframe 'df' has no NA values in Lat/Long columns
 points <- vect(df, geom = c("Long", "Lat"), crs = "EPSG:4326")
 
 # 5. Extract values
 df$ecological_risk <- terra::extract(risk_raster, points)[, 2]
 bioclim_data <- worldclim_global(var = "bio", res = 10, path = tempdir())
-# This assumes your dataframe is named df and already contains the ecological_risk column
+# Compute tertile cutoffs across the extracted values
+q <- quantile(df$ecological_risk, probs = c(1 / 3, 2 / 3), na.rm = TRUE)
+
 df <- df %>%
   mutate(risk_level = case_when(
-    ecological_risk < 25 ~ "Low Risk",
-    ecological_risk >= 25 & ecological_risk <= 75 ~ "Moderate Risk",
-    ecological_risk > 75 ~ "High Risk"
+    is.na(ecological_risk) ~ NA_character_,
+    ecological_risk <= q[1] ~ "Low",
+    ecological_risk <= q[2] ~ "Moderate",
+    ecological_risk > q[2] ~ "High"
   ))
 
 # Converting the new column into an ordered factor for better plotting
-df$risk_level <- factor(df$risk_level, levels = c("Low Risk", "Moderate Risk", "High Risk"))
-
-
+df$risk_level <- factor(df$risk_level, levels = c("Low", "Moderate", "High"))
 
 
 
@@ -174,14 +170,7 @@ df$annual_temp <- terra::extract(temp_layer, points)[, 2]
 df$annual_precip <- terra::extract(precip_layer, points)[, 2]
 
 # 6. Create Ecological Zones
-# df <- df %>%
-#   mutate(ecological_zones = case_when(
-#     annual_precip < 250 ~ "Arid",
-#     annual_precip >= 250 & annual_precip < 500 ~ "Semi-Arid",
-#     annual_temp > 20 & annual_precip >= 1500 ~ "Tropical",
-#     annual_temp < 0 ~ "Arctic/Alpine",
-#     TRUE ~ "Temperate"
-#   ))
+
 df <- df %>%
   mutate(ecological_zones = case_when(
     annual_temp < 0 ~ "Arctic/Alpine",
@@ -190,6 +179,8 @@ df <- df %>%
     annual_temp > 20 & annual_precip >= 1500 ~ "Tropical",
     TRUE ~ "Temperate"
   ))
+
+
 nail_data <- df
 write.csv(nail_data,"data/nail_geo_env_levels.csv", row.names = FALSE)
 
@@ -325,7 +316,7 @@ df_risk_ctx <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Context_Type = str_to_title(gsub("\\.", " ", Context_Type)),
          risk_level = factor(risk_level,
-                             levels = c("Low Risk", "Moderate Risk", "High Risk")))
+                             levels = c("Low", "Moderate", "High")))
 
 p5 <- ggplot(df_risk_ctx, aes(x = risk_level, fill = Context_Type)) +
   geom_bar(position = "fill") +
@@ -334,8 +325,8 @@ p5 <- ggplot(df_risk_ctx, aes(x = risk_level, fill = Context_Type)) +
   shared_theme +
   theme(legend.position = "bottom") +
   guides(fill = guide_legend(ncol = 2)) +
-  labs(title = "Cultural Context by Ecological Risk",
-       x = "Ecological Risk Level", y = "Percentage", fill = "Cultural Context")
+  labs(title = "Cultural Context by Precipitation Seasonality",
+       x = "Precipitation Seasonality", y = "Percentage", fill = "Cultural Context")
 
 df_risk_finger <- nail_data %>%
   filter(!is.na(risk_level)) %>%
@@ -346,7 +337,7 @@ df_risk_finger <- nail_data %>%
   filter(Presence == 1) %>%
   mutate(Finger_Modification = str_to_title(gsub("\\.", " ", Finger_Modification)),
          risk_level = factor(risk_level,
-                             levels = c("Low Risk", "Moderate Risk", "High Risk")))
+                             levels = c("Low", "Moderate", "High")))
 
 p6 <- ggplot(df_risk_finger, aes(x = risk_level, fill = Finger_Modification)) +
   geom_bar(position = "fill") +
@@ -355,8 +346,8 @@ p6 <- ggplot(df_risk_finger, aes(x = risk_level, fill = Finger_Modification)) +
   shared_theme +
   theme(legend.position = "bottom") +
   guides(fill = guide_legend(ncol = 2)) +
-  labs(title = "Modification Type by Ecological Risk",
-       x = "Ecological Risk Level", y = "Percentage", fill = "Modification Type")
+  labs(title = "Modification Type by Precipitation Seasonality",
+       x = "Precipitation Seasonality", y = "Percentage", fill = "Modification Type")
 
 # ══════════════════════════════════════════════
 # PATCHWORK  –  2 columns × 3 rows
@@ -1010,5 +1001,12 @@ print(report_single_pred_table, row.names = FALSE)
 write.csv(
   report_single_pred_table,
   file = "output/single_predictor_results_fdr.csv",
+  row.names = FALSE
+)
+
+
+write.csv(
+  sp_pred_test_table,
+  file = "output/sp_pred_test_table.csv",
   row.names = FALSE
 )

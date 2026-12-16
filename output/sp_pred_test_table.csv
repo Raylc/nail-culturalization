@@ -1,0 +1,6 @@
+"outcome","predictor","n","n_ones","chi2_LR","df","p_value_in_spatial","p_value_in_spatial_fdr"
+"tooling","Subsistence",91,23,37.805,6,1.22639242261524e-06,6.13196211307621e-06
+"ritual","Subsistence",91,22,6.3327,6,0.386971703533997,0.483714629417496
+"long.nail","ecological_zones",91,27,10.8366,4,0.0284631890238346,0.0711579725595865
+"extraction","ecological_risk",91,4,0.389,1,0.532812258459019,0.532812258459019
+"painting","ecological_risk",91,12,3.3635,1,0.0666582462820521,0.111097077136753
